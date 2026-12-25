@@ -34,3 +34,5 @@ Clean environment downloads exact revision, verifies checksums, loads model, and
 
 ## Output format
 Release / Source revisions / License / Artifacts / Checksums / Model card / Evaluation / Smoke test / Limitations.
+
+See [Hugging Face Hub release operations](references/huggingface-hub-release.md) for safe CLI examples and verification steps.

@@ -1,6 +1,6 @@
 ---
 name: context-memory-management
-description: "Manages agent context, durable notes, handoffs, and retrieval boundaries to reduce token waste without losing decisions. Use for work spanning sessions, large repositories, experiments, or multiple agents."
+description: "Manages agent context, durable notes, handoffs, and retrieval boundaries to reduce token waste without losing decisions. Use when work spans sessions, large repositories, experiments, or multiple agents."
 metadata:
   version: "1.0.0"
 ---

@@ -1,6 +1,6 @@
 ---
 name: inference-quantization
-description: "Optimizes LLM inference and quantization while measuring prefill, decode, KV-cache memory, latency, and quality. Use for BF16/FP16, INT8/INT4, GGUF, AWQ, GPTQ, or FP8 deployments."
+description: "Optimizes LLM inference and quantization while measuring prefill, decode, KV-cache memory, latency, and quality. Use when deploying or benchmarking BF16, FP16, INT8, INT4, GGUF, AWQ, GPTQ, or FP8 models."
 metadata:
   version: "1.0.0"
 ---

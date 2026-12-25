@@ -1,6 +1,6 @@
 ---
 name: release-readiness
-description: "Determines whether software/model releases meet quality, security, compatibility, documentation, and rollback gates. Use before tagging, publishing, deploying production, or announcing a version."
+description: "Determines whether software/model releases meet quality, security, compatibility, documentation, and rollback gates. Use when preparing tags, publishing artifacts, production deployments, or version announcements."
 metadata:
   version: "1.0.0"
 ---

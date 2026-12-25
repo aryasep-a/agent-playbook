@@ -1,6 +1,6 @@
 ---
 name: technical-writing-documentation
-description: "Produces accurate maintainable technical docs from verified implementation and operational evidence. Use for READMEs, API docs, ADRs, changelogs, model cards, runbooks, and migrations."
+description: "Produces accurate technical documentation from verified implementation and operational evidence. Use when writing READMEs, API docs, ADRs, changelogs, model cards, runbooks, or migration guides."
 metadata:
   version: "1.0.0"
 ---

@@ -39,17 +39,19 @@ Clone to a stable path, then copy category contents into the local skills direct
 git clone https://github.com/aryasep-a/agent-playbook.git
 cd agent-playbook
 mkdir -p ~/.hermes/skills
-cp -a skills/core/. ~/.hermes/skills/
-cp -a skills/engineering/. ~/.hermes/skills/
+cp -a skills/core ~/.hermes/skills/
+cp -a skills/engineering ~/.hermes/skills/
 # Add AI/ML triggers only to profiles that need them:
-cp -a skills/ai-ml/. ~/.hermes/skills/
+cp -a skills/ai-ml ~/.hermes/skills/
 ```
 
-For symlink installation, link individual skill folders (not category folders) into ~/.hermes/skills and keep the clone at a stable location. Example:
+For symlink installation, link category directories into ~/.hermes/skills and keep the clone at a stable location. This preserves the repository's category/skill-name layout:
 
 ```bash
 mkdir -p ~/.hermes/skills
-ln -s /stable/path/agent-playbook/skills/ai-ml/sft-pipeline ~/.hermes/skills/sft-pipeline
+ln -s /stable/path/agent-playbook/skills/core ~/.hermes/skills/core
+ln -s /stable/path/agent-playbook/skills/engineering ~/.hermes/skills/engineering
+ln -s /stable/path/agent-playbook/skills/ai-ml ~/.hermes/skills/ai-ml
 ```
 
 Update the clone with `git pull`. For copy installs, repeat the copy commands after reviewing local edits. For symlinks, pull updates in place.
@@ -59,8 +61,8 @@ Update the clone with `git pull`. For copy installs, repeat the copy commands af
 Project skills have the highest precedence. Copy or symlink only the required skill folders into the project's .hermes/skills/ directory:
 
 ```bash
-mkdir -p .hermes/skills
-cp -a /stable/path/agent-playbook/skills/ai-ml/sft-pipeline .hermes/skills/
+mkdir -p .hermes/skills/ai-ml
+cp -a /stable/path/agent-playbook/skills/ai-ml/sft-pipeline .hermes/skills/ai-ml/
 hermes skills trust
 ```
 

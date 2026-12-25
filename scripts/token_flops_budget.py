@@ -10,6 +10,8 @@ def calculate(args: argparse.Namespace) -> dict[str, int | float | None]:
     values = (args.parameters, args.steps, args.microbatch, args.sequence, args.accumulation, args.world_size)
     if any(v <= 0 for v in values):
         raise ValueError("parameters, steps, microbatch, sequence, accumulation, and world-size must be positive")
+    if not math.isfinite(args.measured_flops_per_second) or args.measured_flops_per_second < 0:
+        raise ValueError("measured FLOPs per second must be finite and non-negative")
     tokens_per_step = args.microbatch * args.sequence * args.accumulation * args.world_size
     tokens_seen = tokens_per_step * args.steps
     flops = 6 * args.parameters * tokens_seen
@@ -35,8 +37,8 @@ def main() -> None:
     p.add_argument("--target-tokens", type=int, default=0)
     p.add_argument("--measured-flops-per-second", type=float, default=0.0)
     args = p.parse_args()
-    if args.target_tokens < 0 or args.measured_flops_per_second < 0:
-        p.error("target-tokens and measured-flops-per-second cannot be negative")
+    if args.target_tokens < 0 or not math.isfinite(args.measured_flops_per_second) or args.measured_flops_per_second < 0:
+        p.error("target-tokens cannot be negative and measured-flops-per-second must be finite and non-negative")
     try:
         print(json.dumps(calculate(args), indent=2, sort_keys=True))
     except ValueError as exc:

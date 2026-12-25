@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse
 import json
+import math
 
 DTYPE_BYTES = {"fp32": 4.0, "fp16": 2.0, "bf16": 2.0, "int8": 1.0, "int4": 0.5}
 GIB = 1024 ** 3
@@ -18,6 +19,8 @@ def estimate(args: argparse.Namespace) -> dict[str, object]:
         raise ValueError("all model and workload dimensions must be positive")
     if args.ce_chunk_rows < 0:
         raise ValueError("ce-chunk-rows cannot be negative")
+    if not math.isfinite(args.activation_factor) or args.activation_factor < 0:
+        raise ValueError("activation-factor must be finite and non-negative")
     head_dim = args.hidden // args.heads
     kv_dim = args.kv_heads * head_dim
     token_embedding = args.vocab * args.hidden
@@ -113,8 +116,8 @@ if __name__ == "__main__":
     ns = parser.parse_args()
     if ns.kv_heads is None:
         ns.kv_heads = ns.heads
-    if ns.activation_factor < 0 or ns.ce_chunk_rows < 0:
-        parser.error("activation-factor and ce-chunk-rows cannot be negative")
+    if not math.isfinite(ns.activation_factor) or ns.activation_factor < 0 or ns.ce_chunk_rows < 0:
+        parser.error("activation-factor must be finite and non-negative; ce-chunk-rows cannot be negative")
     try:
         print(json.dumps(estimate(ns), indent=2, sort_keys=True))
     except ValueError as exc:

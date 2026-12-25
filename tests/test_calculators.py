@@ -198,3 +198,24 @@ def test_chunked_ce_does_not_change_inference_logits_memory():
     result = estimate(ns)["memory_bytes_per_rank"]
     assert result["logits"] == result["full_logits_reference"] == 4 * 50 * 2
     assert result["effective_ce_chunk_rows"] == 4
+
+
+def test_parameter_calculator_rejects_non_finite_activation_factor():
+    try:
+        estimate(namespace(activation_factor=float("nan")))
+    except ValueError as exc:
+        assert "finite" in str(exc)
+    else:
+        raise AssertionError("NaN activation factor was accepted")
+
+
+def test_token_budget_rejects_non_finite_measured_throughput():
+    args = argparse.Namespace(parameters=10, steps=1, microbatch=1, sequence=1,
+                              accumulation=1, world_size=1, target_tokens=0,
+                              measured_flops_per_second=float("nan"))
+    try:
+        calculate(args)
+    except ValueError as exc:
+        assert "finite" in str(exc)
+    else:
+        raise AssertionError("NaN measured throughput was accepted")

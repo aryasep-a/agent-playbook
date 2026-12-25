@@ -190,3 +190,11 @@ def test_chunked_cross_entropy_rejects_negative_chunk_rows():
         assert "cannot be negative" in str(exc)
     else:
         raise AssertionError("negative CE chunk rows were accepted")
+
+
+def test_chunked_ce_does_not_change_inference_logits_memory():
+    ns = namespace(vocab=50, hidden=16, layers=1, intermediate=32, heads=4,
+                   batch=1, seq=4, ce_chunk_rows=1, inference=True)
+    result = estimate(ns)["memory_bytes_per_rank"]
+    assert result["logits"] == result["full_logits_reference"] == 4 * 50 * 2
+    assert result["effective_ce_chunk_rows"] == 4

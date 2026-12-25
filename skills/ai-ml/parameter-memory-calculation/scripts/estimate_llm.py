@@ -39,7 +39,7 @@ def estimate(args: argparse.Namespace) -> dict[str, object]:
     logits_dtype_bytes = 4.0 if args.fp32_logits else weight_bytes
     logits_rows = args.batch * args.seq
     full_logits = logits_rows * args.vocab * logits_dtype_bytes
-    effective_chunk_rows = min(logits_rows, args.ce_chunk_rows) if args.ce_chunk_rows else logits_rows
+    effective_chunk_rows = min(logits_rows, args.ce_chunk_rows) if args.ce_chunk_rows and not args.inference else logits_rows
     chunked_logits = effective_chunk_rows * args.vocab * logits_dtype_bytes
     # A positive chunk size models the largest logits tile retained at once.
     logits = chunked_logits if args.ce_chunk_rows else full_logits
@@ -78,7 +78,7 @@ def estimate(args: argparse.Namespace) -> dict[str, object]:
             "world_size": args.world_size,
             "ddp_note": "DDP replicates model state; this estimate is per rank and is not divided by world_size.",
             "ce_chunk_rows": args.ce_chunk_rows,
-            "ce_note": "Chunking bounds the retained logits tile only; it does not model every kernel workspace or prove a particular fused CE implementation.",
+            "ce_note": "Chunking applies to training cross-entropy logits only and bounds the retained logits tile; it does not model every kernel workspace or prove a particular fused CE implementation.",
             "parameter_formula": "bias-free decoder-only block, no learned positional embeddings, two norm scales per layer, final norm, SwiGLU MLP; adapt for other architectures",
             "excludes": ["allocator fragmentation", "kernel workspaces", "communication buffers", "implementation-specific temporary tensors"],
         },

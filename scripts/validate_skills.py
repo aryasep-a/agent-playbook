@@ -109,6 +109,22 @@ def validate(root: Path, max_lines: int = 500, index_desc_limit: int = DEFAULT_I
                 continue
             if not candidate.exists():
                 errors.append(f"{rel}: broken relative link: {raw}")
+    # Apply the project-neutral hygiene gate to every universal artifact, not only SKILL.md.
+    for folder in ("skills", "scripts"):
+        base = root / folder
+        if base.exists():
+            for artifact in sorted(p for p in base.rglob("*") if p.is_file()):
+                try:
+                    artifact_text = artifact.read_text(encoding="utf-8")
+                except UnicodeDecodeError:
+                    errors.append(f"{artifact.relative_to(root)}: universal text artifact is not UTF-8")
+                    continue
+                if FORBIDDEN.search(artifact_text):
+                    errors.append(f"{artifact.relative_to(root)}: contains TODO/FIXME or personal/local-path marker")
+    for filename in ("CONSTITUTION.md", "PLAN.md"):
+        artifact = root / filename
+        if artifact.is_file() and FORBIDDEN.search(artifact.read_text(encoding="utf-8")):
+            errors.append(f"{filename}: contains TODO/FIXME or personal/local-path marker")
     if index_chars > index_char_budget:
         errors.append(f"Level-0 index description budget exceeded: {index_chars} > {index_char_budget} chars")
     return errors

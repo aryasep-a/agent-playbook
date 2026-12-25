@@ -64,3 +64,12 @@ def test_validator_enforces_release_version(tmp_path):
     path.write_text(path.read_text().replace('version: "1.0.0"', 'version: "0.9.0"'), encoding="utf-8")
     errors = validate(tmp_path)
     assert any("does not match release 1.0.0" in error for error in errors)
+
+
+def test_validator_scans_references_and_bundled_scripts_for_private_paths(tmp_path):
+    make_skill(tmp_path, "sample-skill")
+    reference = tmp_path / "skills" / "core" / "sample-skill" / "references"
+    reference.mkdir()
+    (reference / "notes.md").write_text("Local machine path: /Users/alice/workspace", encoding="utf-8")
+    errors = validate(tmp_path)
+    assert any("references/notes.md" in error and "personal/local-path marker" in error for error in errors)

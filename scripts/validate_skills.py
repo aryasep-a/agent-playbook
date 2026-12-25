@@ -115,6 +115,9 @@ def validate(root: Path, max_lines: int = 500, index_desc_limit: int = DEFAULT_I
         base = root / folder
         if base.exists():
             for artifact in sorted(p for p in base.rglob("*") if p.is_file()):
+                # The validator contains the detection patterns themselves, not user/project data.
+                if artifact.resolve() == Path(__file__).resolve():
+                    continue
                 try:
                     artifact_text = artifact.read_text(encoding="utf-8")
                 except UnicodeDecodeError:

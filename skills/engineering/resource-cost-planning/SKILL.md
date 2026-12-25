@@ -17,8 +17,8 @@ Use before committing compute spend or constrained hardware. Do not treat peak v
 
 ## Procedure
 1. Separate setup, training, evaluation, storage, and serving costs.
-2. Use token_flops_budget.py for tokens and first-order FLOPs.
-3. Use estimate_llm.py for weights, optimizer, activation, logits, and KV cache.
+2. Delegate token/FLOPs calculations to scaling-compute-estimation and memory calculations to parameter-memory-calculation; those skills carry the portable bundled scripts.
+3. Do not assume repository-root scripts are installed alongside this skill.
 4. Replace peak throughput with measured end-to-end throughput and include checkpoint/eval downtime.
 5. Model optimistic/base/pessimistic scenarios with margin.
 6. Set alerts and stop conditions.

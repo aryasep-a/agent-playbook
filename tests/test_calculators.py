@@ -161,3 +161,32 @@ def test_eos_integrity_requires_document_lengths():
     result = validate_records([{"input_ids": [11, 2]}], eos_id=2)
     assert result["valid"] is False
     assert any("document_token_lengths" in error for error in result["errors"])
+
+
+def test_chunked_cross_entropy_logits_memory_known_case():
+    ns = namespace(vocab=100, hidden=16, layers=1, intermediate=32, heads=4,
+                   batch=2, seq=4, ce_chunk_rows=3, dtype="bf16")
+    result = estimate(ns)["memory_bytes_per_rank"]
+    assert result["full_logits_reference"] == 2 * 4 * 100 * 2
+    assert result["chunked_logits_peak"] == 3 * 100 * 2
+    assert result["logits"] == 600
+    assert result["effective_ce_chunk_rows"] == 3
+    assert result["logits"] < result["full_logits_reference"]
+
+
+def test_chunked_cross_entropy_fp32_logits_and_oversized_chunk():
+    ns = namespace(vocab=50, hidden=16, layers=1, intermediate=32, heads=4,
+                   batch=1, seq=4, ce_chunk_rows=99, fp32_logits=True)
+    result = estimate(ns)["memory_bytes_per_rank"]
+    assert result["full_logits_reference"] == 4 * 50 * 4
+    assert result["chunked_logits_peak"] == result["full_logits_reference"]
+    assert result["effective_ce_chunk_rows"] == 4
+
+
+def test_chunked_cross_entropy_rejects_negative_chunk_rows():
+    try:
+        estimate(namespace(ce_chunk_rows=-1))
+    except ValueError as exc:
+        assert "cannot be negative" in str(exc)
+    else:
+        raise AssertionError("negative CE chunk rows were accepted")

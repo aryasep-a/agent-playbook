@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Estimate decoder-only parameter count and major memory terms; estimates are not profiling."""
+from __future__ import annotations
+import argparse
+import json
+
+DTYPE_BYTES = {"fp32": 4.0, "fp16": 2.0, "bf16": 2.0, "int8": 1.0, "int4": 0.5}
+GIB = 1024 ** 3
+
+
+def estimate(args: argparse.Namespace) -> dict[str, object]:
+    if args.hidden % args.heads:
+        raise ValueError("hidden size must be divisible by attention heads")
+    if not 1 <= args.kv_heads <= args.heads:
+        raise ValueError("kv-heads must be between 1 and heads")
+    if min(args.vocab, args.hidden, args.layers, args.intermediate, args.heads,
+           args.batch, args.seq, args.world_size) <= 0:
+        raise ValueError("all model and workload dimensions must be positive")
+    head_dim = args.hidden // args.heads
+    kv_dim = args.kv_heads * head_dim
+    token_embedding = args.vocab * args.hidden
+    q_proj = args.hidden * args.hidden
+    k_proj = args.hidden * kv_dim
+    v_proj = args.hidden * kv_dim
+    o_proj = args.hidden * args.hidden
+    attention = q_proj + k_proj + v_proj + o_proj
+    mlp = 3 * args.hidden * args.intermediate  # SwiGLU gate/up/down
+    norms = 2 * args.hidden  # two RMSNorm scales per layer, approximate
+    per_layer = attention + mlp + norms
+    final_norm = args.hidden
+    output_head = 0 if args.tied_embeddings else args.vocab * args.hidden
+    total = token_embedding + args.layers * per_layer + final_norm + output_head
+
+    weight_bytes = DTYPE_BYTES[args.dtype]
+    grad_bytes = 0.0 if args.inference else 4.0 if args.grad_dtype == "fp32" else weight_bytes
+    optimizer_bytes = 0.0 if args.inference else (8.0 if args.optimizer == "adam" else 4.0 if args.optimizer == "sgd-momentum" else 0.0)
+    master_bytes = 0.0 if args.inference or not args.master_weights else 4.0
+    weights = total * weight_bytes
+    gradients = total * grad_bytes
+    optimizer = total * optimizer_bytes
+    master = total * master_bytes
+    # This is a transparent lower-order heuristic, not a precise activation allocator model.
+    activation = 0.0 if args.inference else args.batch * args.seq * args.hidden * args.layers * weight_bytes * args.activation_factor
+    logits = args.batch * args.seq * args.vocab * (4.0 if args.fp32_logits else weight_bytes)
+    kv_cache = 2 * args.layers * args.batch * args.seq * args.kv_heads * head_dim * weight_bytes
+    training_total = 0.0 if args.inference else weights + gradients + optimizer + master + activation + logits
+    inference_total = weights + logits + kv_cache if args.inference else 0.0
+    per_rank = training_total
+    return {
+        "parameters": int(total),
+        "parameter_breakdown": {
+            "token_embedding": int(token_embedding), "attention_per_layer": int(attention),
+            "mlp_per_layer": int(mlp), "norms_per_layer": int(norms),
+            "all_layers": int(args.layers * per_layer), "final_norm": int(final_norm),
+            "output_head": int(output_head), "tied_embeddings": bool(args.tied_embeddings),
+        },
+        "memory_bytes_per_rank": {"weights": int(weights), "gradients": int(gradients), "optimizer_states": int(optimizer), "master_weights": int(master), "activation_heuristic": int(activation), "logits": int(logits), "training_total_estimate": int(training_total), "inference_total_estimate": int(inference_total), "kv_cache_inference": int(kv_cache)},
+        "memory_gib_per_rank": {
+            "weights": round(weights / GIB, 9), "gradients": round(gradients / GIB, 9),
+            "optimizer_states": round(optimizer / GIB, 9), "master_weights": round(master / GIB, 9),
+            "activation_heuristic": round(activation / GIB, 9), "logits": round(logits / GIB, 9),
+            "training_total_estimate": round(training_total / GIB, 9),
+            "inference_total_estimate": round(inference_total / GIB, 9),
+            "kv_cache_inference": round(kv_cache / GIB, 9),
+        },
+        "assumptions": {
+            "dtype": args.dtype, "grad_dtype": args.grad_dtype, "optimizer": args.optimizer,
+            "activation_factor": args.activation_factor, "batch_is_per_rank": True,
+            "world_size": args.world_size,
+            "ddp_note": "DDP replicates model state; this estimate is per rank and is not divided by world_size.",
+            "parameter_formula": "bias-free decoder-only block, no learned positional embeddings, two norm scales per layer, final norm, SwiGLU MLP; adapt for other architectures",
+            "excludes": ["allocator fragmentation", "kernel workspaces", "communication buffers", "implementation-specific temporary tensors"],
+        },
+    }
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--vocab", type=int, required=True)
+    p.add_argument("--hidden", type=int, required=True)
+    p.add_argument("--layers", type=int, required=True)
+    p.add_argument("--intermediate", type=int, required=True)
+    p.add_argument("--heads", type=int, required=True)
+    p.add_argument("--kv-heads", type=int, default=None)
+    p.add_argument("--batch", type=int, default=1, help="per-rank batch")
+    p.add_argument("--seq", type=int, default=2048)
+    p.add_argument("--dtype", choices=DTYPE_BYTES, default="bf16")
+    p.add_argument("--grad-dtype", choices=("model", "fp32"), default="fp32")
+    p.add_argument("--optimizer", choices=("adam", "sgd-momentum", "none"), default="adam")
+    p.add_argument("--master-weights", action="store_true")
+    p.add_argument("--fp32-logits", action="store_true")
+    p.add_argument("--tied-embeddings", action="store_true")
+    p.add_argument("--inference", action="store_true")
+    p.add_argument("--activation-factor", type=float, default=2.0)
+    p.add_argument("--world-size", type=int, default=1)
+    return p
+
+
+if __name__ == "__main__":
+    parser = build_parser()
+    ns = parser.parse_args()
+    if ns.kv_heads is None:
+        ns.kv_heads = ns.heads
+    if ns.activation_factor < 0:
+        parser.error("activation-factor cannot be negative")
+    try:
+        print(json.dumps(estimate(ns), indent=2, sort_keys=True))
+    except ValueError as exc:
+        parser.error(str(exc))

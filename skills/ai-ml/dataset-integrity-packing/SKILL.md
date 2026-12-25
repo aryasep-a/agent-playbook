@@ -37,4 +37,5 @@ Source snapshot / Dedup rule / Packing invariant / Shards / Eval overlap / PII f
 
 See [dataset integrity](references/dataset-integrity.md) for the detailed checklist and source notes.
 
-Use the [EOS shard validator](../../../scripts/dataset_integrity.py), [PII triage scanner](../../../scripts/pii_scan.py),  [transactional deduplicator](../../../scripts/sqlite_dedup.py), and [evaluation n-gram contamination checker](../../../scripts/ngram_contamination.py) as deterministic helpers.
+Use the bundled [EOS shard validator](scripts/dataset_integrity.py) via ${HERMES_SKILL_DIR}/scripts/dataset_integrity.py. For corpus deduplication and PII triage, load dedup-quality-filter; for evaluation contamination, load model-evaluation. This keeps each portable script with its owning skill.
+Bundled executable: `${HERMES_SKILL_DIR}/scripts/dataset_integrity.py` ([source](scripts/dataset_integrity.py)).

@@ -44,3 +44,32 @@ def test_validator_enforces_line_limit(tmp_path):
     path.write_text(path.read_text() + "extra line\n" * 510, encoding="utf-8")
     errors = validate(tmp_path, max_lines=500)
     assert any("exceeds 500" in error for error in errors)
+
+
+def test_validator_rejects_index_budget_overflow(tmp_path):
+    make_skill(tmp_path, "sample-skill")
+    errors = validate(tmp_path, index_desc_limit=60, index_char_budget=10)
+    assert any("index description budget exceeded" in error for error in errors)
+
+
+def test_validator_rejects_personal_path_and_todo(tmp_path):
+    path = make_skill(tmp_path, "sample-skill") / "SKILL.md"
+    path.write_text(path.read_text() + "\nNever use /home/alice/private. TODO\n", encoding="utf-8")
+    errors = validate(tmp_path)
+    assert any("personal/local-path marker" in error for error in errors)
+
+
+def test_validator_enforces_release_version(tmp_path):
+    path = make_skill(tmp_path, "old-version") / "SKILL.md"
+    path.write_text(path.read_text().replace('version: "1.0.0"', 'version: "0.9.0"'), encoding="utf-8")
+    errors = validate(tmp_path)
+    assert any("does not match release 1.0.0" in error for error in errors)
+
+
+def test_validator_scans_references_and_bundled_scripts_for_private_paths(tmp_path):
+    make_skill(tmp_path, "sample-skill")
+    reference = tmp_path / "skills" / "core" / "sample-skill" / "references"
+    reference.mkdir()
+    (reference / "notes.md").write_text("Local machine path: /Users/alice/workspace", encoding="utf-8")
+    errors = validate(tmp_path)
+    assert any("references/notes.md" in error and "personal/local-path marker" in error for error in errors)

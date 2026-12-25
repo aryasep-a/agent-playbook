@@ -20,7 +20,7 @@ metadata:
 1. Compute parameter components from actual projection dimensions, including output head tying.
 2. Estimate weights, gradients, optimizer moments, optional master weights, and a separate activation heuristic.
 3. Compute logits as batch × sequence × vocabulary × element bytes and KV cache as 2 × layers × batch × sequence × KV heads × head dimension × bytes.
-4. Run scripts/estimate_llm.py and compare with an empty-run and peak-memory profile on target hardware.
+4. Run ${HERMES_SKILL_DIR}/scripts/estimate_llm.py --vocab 32000 --hidden 512 --layers 12 --intermediate 1376 --heads 8 --batch 2 --seq 2048 --ce-chunk-rows 256. Compare full_logits_reference with chunked_logits_peak; this estimates the retained logits tile, not every fused-kernel workspace. Compare with an empty-run and peak-memory profile on target hardware.
 
 ## Evidence required
 Calculator command/output, model dimensions, dtype/optimizer assumptions, and measured peak allocation if available.
@@ -36,4 +36,5 @@ Architecture inputs / Parameter breakdown / Training memory / Logits / KV cache 
 
 See [memory accounting](references/memory-accounting.md) for the detailed checklist and source notes.
 
-Run the [LLM memory calculator](../../../scripts/estimate_llm.py) for deterministic parameter, logits, and KV-cache estimates.
+Run the bundled [LLM memory calculator](scripts/estimate_llm.py) through ${HERMES_SKILL_DIR}/scripts/estimate_llm.py for deterministic parameter, full-logits, and chunked-logits estimates.
+Bundled executable: `${HERMES_SKILL_DIR}/scripts/estimate_llm.py` ([source](scripts/estimate_llm.py)).

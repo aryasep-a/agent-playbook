@@ -1,26 +1,39 @@
 # Agent Playbook
 
-A project-neutral operating system for engineering and AI/ML agents: inspect the repo, gather primary evidence, plan bounded changes, implement, test, debug, benchmark, and verify before claiming completion. This is a procedural skill pack, not a human curriculum or a project-specific prompt.
+A project-neutral operating system for engineering and AI/ML agents. It guides repository discovery, evidence gathering, design, data preparation, training, evaluation, inference, release, and verification. It is a procedural skill pack, not a human curriculum or project-specific prompt.
 
-## Contents
+## Release
 
-- `CONSTITUTION.md` — mandatory rules, evidence hierarchy, safety, and completion contract.
-- `skills/core/` — universal reasoning, evidence, QA, and verification procedures.
-- `skills/engineering/` — repository, implementation, dependency, Git, environment, and configuration procedures.
-- `skills/ai-ml/` — the AI/ML lifecycle, including model math, data integrity, architecture, training, evaluation, and DDP fundamentals.
-- `scripts/` — deterministic validators, calculators, and data-integrity helpers.
-- `tests/` and `.github/workflows/ci.yml` — automated checks.
-- `PLAN.md` — deliberately deferred P1/P2 skills.
+Release candidate: **v1.0.0**. The catalog contains 60 focused skills. P2 and scale-dependent topics remain in [PLAN.md](PLAN.md).
+
+## Catalog
+
+| Category | Skills | Purpose |
+|---|---:|---|
+| core | 19 | Evidence, planning, research, math checks, architecture, documentation, and handoffs |
+| engineering | 16 | Repository work, interfaces, implementation, security, config, release, and cost |
+| ai-ml | 25 | Data, model math, training, SFT, inference, evaluation, and model release |
+| **Total** | **60** | |
+
+**core:** benchmark-methodology, calculation-verification, claim-verification, code-review-qa, context-memory-management, decision-making, evidence-based-reporting, evidence-first, license-source-compliance, planning-prioritization, problem-decomposition, quality-gates, requirement-clarification, self-verification, software-architecture, source-research, systematic-debugging, technical-writing-documentation, test-design.
+
+**engineering:** api-interface-design, clean-code-implementation, codebase-understanding, config-secrets, configuration-contracts, dependency-selection, environment-reproducibility, git-workflow, logging-error-handling, refactoring-safe, release-readiness, resource-cost-planning, safe-operations-permission, scope-control, security-engineering, tool-skill-routing.
+
+**ai-ml:** checkpoint-resume, corpus-cleaning, data-mix-design, dataset-integrity-packing, dataset-license-audit, dataset-versioning, dedup-quality-filter, distributed-training, experiment-design-statistics, hyperparameter-decision, inference-quantization, limited-gpu-runbook, ml-math-applied, model-evaluation, model-release, paper-reading-reproduction, parameter-memory-calculation, pretraining-runbook, scaling-compute-estimation, sft-pipeline, synthetic-data-curation, tensor-shape-reasoning, tokenizer-engineering, training-failure-debugging, transformer-architecture.
 
 ## Agent Skills format
 
-Each skill is one directory containing `SKILL.md`, with optional `references/` and `scripts/`. The open specification requires top-level `name` and `description`. It does not define `version` as a top-level field; this pack stores the required per-skill version as `metadata.version` (a standard metadata map) to preserve compatibility. See [Agent Skills specification](https://agentskills.io/specification).
+Each skill is a directory with a required SKILL.md and optional references/, scripts/, or assets/. The open specification requires top-level name and description. This pack stores its version in metadata.version, a standard string-valued metadata map. See [Agent Skills specification](https://agentskills.io/specification).
 
-## Install for Hermes Agent
+## Hermes discovery and priority
 
-Hermes scans its local skill directory, project skill directories, and optional `skills.external_dirs`. See the [official Hermes skills guide](https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/user-guide/features/skills.md) for precedence and discovery details.
+Hermes uses progressive disclosure: skill descriptions enter the Level-0 index and the full SKILL.md loads on activation. The documented default skills.index_desc_limit is 60 characters (configurable from 60 to 1024). For 60 skills at a 60-character cap, the theoretical description budget is at most 3,600 characters, approximately 900 tokens using the rough chars/4 heuristic. Run the validator for the measured total.
 
-### Option A: global install (copy)
+When duplicate skill names exist, Hermes precedence is **project → local (~/.hermes/skills/) → skills.create_dir → external_dirs**. A higher-priority copy shadows lower-priority copies.
+
+### Recommended global installation
+
+Clone to a stable path, then copy category contents into the local skills directory. Local skills outrank skills.create_dir and external_dirs.
 
 ```bash
 git clone https://github.com/aryasep-a/agent-playbook.git
@@ -28,70 +41,81 @@ cd agent-playbook
 mkdir -p ~/.hermes/skills
 cp -a skills/core ~/.hermes/skills/
 cp -a skills/engineering ~/.hermes/skills/
-# Add the AI/ML pack only when you want its triggers in the global index:
+# Add AI/ML triggers only to profiles that need them:
 cp -a skills/ai-ml ~/.hermes/skills/
 ```
 
-To update a copied installation, run `git pull` in the clone and repeat the `cp -a` commands. Copying an updated category over an existing category replaces same-path files; review local edits first.
-
-### Option B: global install (symlink)
+For symlink installation, link category directories into ~/.hermes/skills and keep the clone at a stable location. This preserves the repository's category/skill-name layout:
 
 ```bash
-git clone https://github.com/aryasep-a/agent-playbook.git
 mkdir -p ~/.hermes/skills
-ln -s "$(pwd)/agent-playbook/skills/core" ~/.hermes/skills/agent-playbook-core
-ln -s "$(pwd)/agent-playbook/skills/engineering" ~/.hermes/skills/agent-playbook-engineering
-ln -s "$(pwd)/agent-playbook/skills/ai-ml" ~/.hermes/skills/agent-playbook-ai-ml
+ln -s /stable/path/agent-playbook/skills/core ~/.hermes/skills/core
+ln -s /stable/path/agent-playbook/skills/engineering ~/.hermes/skills/engineering
+ln -s /stable/path/agent-playbook/skills/ai-ml ~/.hermes/skills/ai-ml
 ```
 
-Keep the clone at a stable path. Updating is `git -C /path/to/agent-playbook pull`; restart or refresh the agent if required by your Hermes version.
+Update the clone with `git pull`. For copy installs, repeat the copy commands after reviewing local edits. For symlinks, pull updates in place.
 
-### Option C: `skills.external_dirs`
+### Project-level installation
 
-Add the repository's `skills` directory to Hermes configuration. This keeps the source under Git and avoids copying files. Example `~/.hermes/config.yaml`:
+Project skills have the highest precedence. Copy or symlink only the required skill folders into the project's .hermes/skills/ directory:
+
+```bash
+mkdir -p .hermes/skills/ai-ml
+cp -a /stable/path/agent-playbook/skills/ai-ml/sft-pipeline .hermes/skills/ai-ml/
+hermes skills trust
+```
+
+Review the trust prompt and installed Hermes CLI help before trusting project content. Use hermes skills untrust to revoke trust where supported.
+
+### skills.create_dir
+
+Hermes supports a configurable skills.create_dir for agent-created skills. It is searched after local ~/.hermes/skills/ and before external_dirs. Do not assume it outranks local skills.
+
+### skills.external_dirs
+
+Add the repository skills directory to ~/.hermes/config.yaml when shared discovery is preferred over priority:
 
 ```yaml
 skills:
   external_dirs:
-    - ~/src/agent-playbook/skills
+    - /stable/path/agent-playbook/skills
 ```
 
-Hermes can load additional external directories; enable only the categories needed for the active agent profile to keep routing focused. Check the current official guide for configuration precedence and behavior in your installed version.
+External directories are lowest priority. A project, local, or skills.create_dir skill with the same name shadows this copy. Non-existent external paths may be silently skipped. External directories are not read-only if the Hermes process has write permission.
 
-### Option D: per-project
+### Bundled scripts
 
-Copy or symlink only the required category/skill folders into the project-level `.hermes/skills/` directory (or `.agents/skills/` if supported by your Hermes version):
-
-```bash
-mkdir -p /path/to/project/.hermes/skills
-cp -a /path/to/agent-playbook/skills/ai-ml/* /path/to/project/.hermes/skills/
-```
-
-Project skills may require explicit trust before use. From the project root, review and trust the intended skill set with `hermes skills trust`; inspect CLI help for your installed Hermes version and use `hermes skills untrust` to revoke trust. Do not blindly trust a whole directory copied from an unreviewed source.
+Scripts shipped inside a skill are invoked with `${HERMES_SKILL_DIR}/scripts/<script-name>`, so they work after Hermes installs the skill bundle. Skill references are linked relative to the SKILL.md. Repository-root scripts are developer/test entry points; portable runtime copies live inside the relevant skill folder.
 
 ## Validate and test
 
-Requires Python 3.10+ and the development dependencies:
+Requires Python 3.10+ and development dependencies:
 
 ```bash
 python -m pip install -r requirements-dev.txt
 python scripts/validate_skills.py
-python -m pytest -q
+python -m pytest tests/ -v --tb=short
 ```
 
-Deterministic utilities:
+## Deterministic utilities
 
-- `scripts/estimate_llm.py` estimates decoder-only parameter count and memory terms (weights, gradients, optimizer state, activation heuristic, logits, KV cache). It assumes a bias-free decoder-only/SwiGLU layout unless adapted; it is an estimate, not an allocator measurement.
-- `scripts/token_flops_budget.py` calculates effective tokens per optimizer step and the first-order training estimate `6 × N × D`.
-- `scripts/dataset_integrity.py` verifies each source document length and its EOS separator in packed token records.
-- `scripts/sqlite_dedup.py` performs uniqueness-constrained batch inserts with explicit commit/rollback safety.
-- `scripts/ngram_contamination.py` finds normalized train/evaluation n-gram overlaps; matches are candidates for review, not proof of leakage.
-- `scripts/pii_scan.py` flags likely email/phone patterns for review; it is triage, not a comprehensive privacy detector.
+| Script | Purpose | Limits |
+|---|---|---|
+| validate_skills.py | Frontmatter, uniqueness, triggers, sections, links, hygiene, index budget | Static checks; not Hermes runtime integration |
+| estimate_llm.py | Decoder-only parameter/memory estimate, full logits, and chunked logits tile via --ce-chunk-rows | Architecture heuristic; not all fused-kernel workspace |
+| token_flops_budget.py | Effective token budget and first-order 6*N*D FLOPs | Approximation for dense transformer training |
+| dataset_integrity.py | EOS/document-length checks for packed token records | Requires source document token lengths |
+| sqlite_dedup.py | Transactional exact dedup with rollback | Exact-content dedup only |
+| ngram_contamination.py | Candidate normalized train/eval n-gram overlap | Candidate matches need review |
+| pii_scan.py | Likely email/phone triage | Regex triage, not comprehensive PII detection |
 
-## Scope of Batch 1
+## Roadmap
 
-This first release builds the foundational P0 set from the supplied plan (38 focused skills). Additional P1/P2 skills remain in `PLAN.md`; they are intentionally not loaded by default.
+See [PLAN.md](PLAN.md) for deferred P2 and scale-dependent skills. They remain out of the default index until distinct triggers and acceptance tests justify promotion.
 
-## Evidence and references
+## Official sources
 
-Primary implementation references are linked from the relevant skill `SKILL.md` files, especially upstream documentation for PyTorch AMP/DDP, SQLite transactions, Python, and FlashAttention hardware support.
+- [Hermes skill authoring](https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/developer-guide/creating-skills.md)
+- [Hermes skill discovery and precedence](https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/user-guide/features/skills.md)
+- [Agent Skills specification](https://agentskills.io/specification)

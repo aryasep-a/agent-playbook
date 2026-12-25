@@ -19,4 +19,4 @@ jobs:
       - name: Validate Agent Skills
         run: python scripts/validate_skills.py
       - name: Run tests
-        run: python -m pytest -q
+        run: python -m pytest tests/ -v --tb=short

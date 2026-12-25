@@ -15,8 +15,9 @@ REQUIRED_SECTIONS = (
     "when to use / when not to use", "inputs", "procedure", "evidence required",
     "pitfalls", "verification", "output format",
 )
+STUB_MARKERS = ("TO" + "DO", "FIX" + "ME")
 FORBIDDEN = re.compile(
-    r"(?i)(TODO|FIXME|/home/[a-z0-9_-]+|/Users/[a-z0-9_-]+|[A-Z]:\\\\Users\\\\|"
+    r"(?i)(" + "|".join(map(re.escape, STUB_MARKERS)) + r"|/home/[a-z0-9_-]+|/Users/[a-z0-9_-]+|[A-Z]:\\\\Users\\\\|"
     r"aryasep|aryaseptian|aryasep-a|@gmail\\.com)"
 )
 DEFAULT_INDEX_DESC_LIMIT = 60
@@ -64,7 +65,7 @@ def validate(root: Path, max_lines: int = 500, index_desc_limit: int = DEFAULT_I
         if len(lines) > max_lines:
             errors.append(f"{rel}: {len(lines)} lines exceeds {max_lines}")
         if FORBIDDEN.search(content):
-            errors.append(f"{rel}: contains TODO/FIXME or personal/local-path marker")
+            errors.append(f"{rel}: contains a stub marker or personal/local-path marker")
         meta, err, body = parse_frontmatter(content)
         if err:
             errors.append(f"{rel}: {err}")
@@ -120,11 +121,11 @@ def validate(root: Path, max_lines: int = 500, index_desc_limit: int = DEFAULT_I
                     errors.append(f"{artifact.relative_to(root)}: universal text artifact is not UTF-8")
                     continue
                 if FORBIDDEN.search(artifact_text):
-                    errors.append(f"{artifact.relative_to(root)}: contains TODO/FIXME or personal/local-path marker")
+                    errors.append(f"{artifact.relative_to(root)}: contains a stub marker or personal/local-path marker")
     for filename in ("CONSTITUTION.md", "PLAN.md"):
         artifact = root / filename
         if artifact.is_file() and FORBIDDEN.search(artifact.read_text(encoding="utf-8")):
-            errors.append(f"{filename}: contains TODO/FIXME or personal/local-path marker")
+            errors.append(f"{filename}: contains a stub marker or personal/local-path marker")
     if index_chars > index_char_budget:
         errors.append(f"Level-0 index description budget exceeded: {index_chars} > {index_char_budget} chars")
     return errors

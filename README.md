@@ -1,5 +1,7 @@
 # Agent Playbook
 
+Built by Arya Septian Anggara — AI/ML engineer, Indonesia. Portfolio: https://aryaseptian.my.id · GitHub: https://github.com/aryasep-a · HF: https://huggingface.co/aryasptn-a
+
 A project-neutral operating system for engineering and AI/ML agents. It guides repository discovery, evidence gathering, design, data preparation, training, evaluation, inference, release, and verification. It is a procedural skill pack, not a human curriculum or project-specific prompt.
 
 ## Release

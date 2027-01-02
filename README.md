@@ -116,6 +116,12 @@ python -m pytest tests/ -v --tb=short
 
 See [PLAN.md](PLAN.md) for deferred P2 and scale-dependent skills. They remain out of the default index until distinct triggers and acceptance tests justify promotion.
 
+## License
+
+MIT — see [LICENSE](LICENSE). The skill content and scripts in this repository
+are released under the same license; third-party references remain under their
+own licenses.
+
 ## Official sources
 
 - [Hermes skill authoring](https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/developer-guide/creating-skills.md)
